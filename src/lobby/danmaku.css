@@ -1,0 +1,112 @@
+.lobby-flight-deck {
+  position: absolute;
+  z-index: 3;
+  inset: 6px 62px auto 5px;
+  pointer-events: none;
+}
+
+.lobby-flight-deck[data-active='true'] .lobby-flight-area {
+  opacity: 1;
+}
+
+.lobby-flight-area {
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+  height: 78px;
+  opacity: 0;
+  mask-image: linear-gradient(to right, transparent, black 5% 95%, transparent);
+  transition: opacity 0.2s ease;
+}
+
+.lobby-flight {
+  position: absolute;
+  left: 0;
+  width: var(--ticket-width);
+  animation: lobby-flight-cross var(--flight-duration) linear both;
+}
+
+.lobby-flight[data-lane='0'] {
+  top: 1px;
+}
+.lobby-flight[data-lane='1'] {
+  top: 27px;
+}
+.lobby-flight[data-lane='2'] {
+  top: 53px;
+}
+
+.lobby-flight-slip {
+  display: flex;
+  max-width: 100%;
+  height: 23px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px 0 3px;
+  border: 1px solid #fff9;
+  border-radius: 8px 99px 99px 8px;
+  color: var(--flight-ink);
+  background: var(--flight-color);
+  box-shadow:
+    -9px 0 13px #ffffff23,
+    0 4px 10px #0004;
+  transform: rotate(var(--flight-angle));
+}
+
+.lobby-flight-slip img {
+  flex: none;
+  width: 25px;
+  height: 25px;
+  transform: scale(1.14);
+  object-fit: contain;
+}
+
+.lobby-flight-slip b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
+@keyframes lobby-flight-cross {
+  from {
+    transform: translateX(100cqw);
+  }
+  to {
+    transform: translateX(-156px);
+  }
+}
+
+.lobby-stage-frame .lobby-title {
+  margin-top: 37px;
+}
+
+@media (max-width: 640px) {
+  .lobby-flight-deck {
+    inset-inline-end: 58px;
+  }
+  .lobby-stage-frame .lobby-title {
+    margin-top: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-flight-area {
+    transition: none;
+    height: 34px;
+  }
+  .lobby-stage-frame .lobby-title {
+    margin-top: 10px;
+  }
+  .lobby-flight:not(:last-child) {
+    display: none;
+  }
+  .lobby-flight:is([data-lane]) {
+    left: 10px;
+    top: 6px;
+    animation: none;
+  }
+  .lobby-flight-slip {
+    transform: none;
+  }
+}

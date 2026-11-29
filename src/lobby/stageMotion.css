@@ -1,0 +1,234 @@
+.lobby-stage-frame {
+  background-image: repeating-linear-gradient(
+    -42deg,
+    #fff0 0 7px,
+    #fff2 7px 8px
+  );
+}
+
+.stage-portrait-preload {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.stage-send-light {
+  position: absolute;
+  inset: 10% 0 4% 10%;
+  pointer-events: none;
+}
+
+.stage-send-light i {
+  position: absolute;
+  inset: 10% 2% 10% 8%;
+  border: 2px solid color-mix(in srgb, var(--stage-accent), white 52%);
+  border-radius: 50%;
+  opacity: 0;
+  animation: stage-light-wave 0.62s ease-out both;
+}
+
+.stage-send-light i:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.stage-send-light i:nth-child(3) {
+  animation-delay: 0.14s;
+}
+
+@keyframes stage-light-wave {
+  from {
+    transform: rotate(-22deg) scale(0.56);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.78;
+  }
+  to {
+    transform: rotate(-22deg) scale(1.24);
+    opacity: 0;
+  }
+}
+
+.lobby-stage .lobby-actor[data-holding='true'] {
+  animation-name: none;
+}
+
+.lobby-stage .stage-wordmark {
+  display: flex;
+  align-items: baseline;
+  gap: 0.04em;
+  letter-spacing: -0.15em;
+  isolation: isolate;
+}
+
+.lobby-stage .stage-wordmark-lead {
+  display: block;
+  color: #17224b;
+  -webkit-text-stroke: 0;
+  text-shadow: 0.042em 0.055em 0 #c5cee6;
+}
+
+.lobby-stage .stage-wordmark-end {
+  position: relative;
+  display: block;
+  margin-inline-start: 0.035em;
+  transform: rotate(-8deg) translateY(0.02em);
+  color: var(--stage-accent);
+  -webkit-text-stroke: 0.022em #17224b;
+  text-shadow: 0.045em 0.065em 0 #17224b;
+}
+
+.stage-wordmark-end::before {
+  content: '';
+  position: absolute;
+  inset: 4% -13% 2% -9%;
+  z-index: -1;
+  background: color-mix(in srgb, var(--stage-ink) 81%, #293357);
+  border-radius: 12%;
+  transform: rotate(16deg) skewX(-8deg) scale(0.96);
+  box-shadow: 3px 5px 0 #22335c26;
+}
+
+.lobby-art-ring {
+  border-color: color-mix(in srgb, var(--stage-ink), white 72%);
+  box-shadow:
+    0 0 0 13px #ffffff58,
+    0 0 0 32px #ffffff29;
+}
+
+.stage-registration {
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  border: 2px solid var(--stage-ink);
+  opacity: 0.47;
+}
+
+.stage-registration-top {
+  inset: 16% auto auto 28%;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.stage-registration-bottom {
+  inset: auto 8% 10% auto;
+  border-left: 0;
+  border-top: 0;
+}
+
+.lobby-actor[data-motion='dash'] {
+  animation-name: stage-dash;
+  animation-duration: 0.53s;
+}
+
+.lobby-actor[data-motion='jump'] {
+  animation-name: stage-jump;
+  animation-duration: 0.59s;
+}
+
+.lobby-actor[data-motion='peek'] {
+  animation-name: stage-peek;
+  animation-duration: 0.54s;
+}
+
+@keyframes stage-dash {
+  from {
+    transform: translateX(65%) skewX(-13deg) scale(0.97);
+    opacity: 0;
+  }
+  61% {
+    transform: translateX(-6%) skewX(4deg) scale(1.025);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes stage-jump {
+  from {
+    transform: translateY(27%) scale(0.89);
+    opacity: 0.1;
+  }
+  56% {
+    transform: translateY(-9%) rotate(-4deg) scale(1.04);
+    opacity: 1;
+  }
+  83% {
+    transform: translateY(2%) scaleX(1.02);
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes stage-peek {
+  from {
+    transform: translate(21%, 16%) rotate(16deg);
+    opacity: 0;
+  }
+  68% {
+    transform: translate(-3%, -2%) rotate(-5deg);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.lobby-curtain {
+  inset: 0;
+  transform-origin: unset;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0 82%,
+      #eb5f93 82% 85%,
+      #fff5c2 85% 88%,
+      transparent 88%
+    ),
+    #20294b;
+  transform: translateX(0) skewX(-7deg) scale(1.15);
+  transition:
+    transform 0.55s cubic-bezier(0.64, 0.05, 0.23, 1),
+    visibility 0s 0.55s;
+}
+
+.lobby-curtain[data-revealed='true'] {
+  transform: translateX(117%) skewX(-7deg);
+  visibility: hidden;
+}
+
+@media (max-width: 640px) {
+  .lobby-actor {
+    width: 84%;
+    right: -5%;
+    bottom: -7%;
+  }
+  .stage-registration {
+    width: 13px;
+    height: 13px;
+  }
+  .stage-registration-top {
+    left: 36%;
+  }
+  .lobby-stage-frame::before {
+    right: 51%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-send-light {
+    display: none;
+  }
+  .lobby-stage .lobby-actor {
+    animation: none !important;
+  }
+  .lobby-stage .lobby-curtain {
+    display: none;
+  }
+}

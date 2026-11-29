@@ -1,0 +1,87 @@
+.resume-room {
+  position: relative;
+  display: grid;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 14px;
+  align-items: end;
+  margin-bottom: 12px;
+  padding: clamp(12px, 2.5vw, 24px);
+  border: 1px solid #fff;
+  border-radius: 21px;
+  background: linear-gradient(
+    108deg,
+    var(--lobby-paper),
+    var(--lobby-wash) 56%,
+    var(--stage-light)
+  );
+  box-shadow: 0 11px 26px #253d7318;
+  overflow: hidden;
+}
+
+.resume-room-details {
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+.resume-room h3 {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+  font-size: clamp(1rem, 3vw, 1.45rem);
+}
+.resume-room-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 13px;
+  color: #47577d;
+  font-size: 0.8rem;
+}
+.resume-room-meta span {
+  overflow-wrap: anywhere;
+}
+.resume-room-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.resume-room-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  color: var(--lobby-blue);
+  font-size: 0.8rem;
+}
+.resume-room-status progress {
+  width: min(42%, 130px);
+  height: 7px;
+  accent-color: var(--lobby-blue);
+}
+.resume-room .resume-room-character {
+  position: absolute;
+  z-index: -1;
+  inset: 0 18% auto auto;
+  width: clamp(65px, 12vw, 124px);
+  opacity: 0.78;
+  animation: lobby-land 0.42s ease-out both;
+}
+.resume-room .lobby-room-error {
+  grid-column: 1/-1;
+}
+.resume-room-action {
+  min-width: 88px;
+}
+@media (max-width: 410px) {
+  .resume-room {
+    gap: 0 7px;
+  }
+  .resume-room .resume-room-character {
+    right: 18%;
+    opacity: 0.27;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .resume-room .resume-room-character {
+    animation: none;
+  }
+}
