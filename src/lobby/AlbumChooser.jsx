@@ -137,7 +137,7 @@ export function AlbumChooser({ close, user, trigger }) {
         </header>
         {invitation ? (
           <RoomInvitation
-            code={invitation}
+            code={invitation} albumName={chosen?.name}
             onEnter={() => go('/rooms/' + invitation)}
           />
         ) : (

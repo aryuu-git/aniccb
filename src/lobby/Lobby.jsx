@@ -1,43 +1,49 @@
 import React, { useRef, useState } from 'react';
 import { go } from '../shared/client.js';
 import { LobbyStage } from './LobbyStage.jsx';
+import { LobbyAtmosphere } from './LobbyAtmosphere.jsx';
 import { RoomEntry } from './RoomEntry.jsx';
 import { RoomsGallery } from './RoomsGallery.jsx';
 import { LobbyDock } from './LobbyDock.jsx';
 import { AlbumChooser } from './AlbumChooser.jsx';
 import { useLobbyChannel } from './useLobbyChannel.js';
 import { useRoomAdmission } from './useRoomAdmission.js';
-import { saveMascot, savedMascot, stageScene } from './stageScenes.js';
+import { stageScene } from './stageScenes.js';
 import './lobby.css';
 import './stageMotion.css';
+import './cover.css';
+import { ResumeRoom } from './ResumeRoom.jsx';
 
 export function Lobby({ user }) {
-  const [mascot, select] = useState(() => savedMascot(undefined, user.name));
-  const [displayedMascot, setDisplayedMascot] = useState(mascot);
-  const [signal, animate] = useState(0);
+  const [drawer, setDrawer] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [otherCode, setOtherCode] = useState(false);
+  const [entering, setEntering] = useState(false);
+  const navigation = useRef(null);
+  React.useEffect(() => () => clearTimeout(navigation.current), []);
   const [choosing, setChoosing] = useState(false);
   const lobby = useLobbyChannel();
   const input = useRef(null);
   const albumTrigger = useRef(null);
-  const admission = useRoomAdmission((code) => go('/rooms/' + code));
-  const scene = stageScene(displayedMascot);
-  function chooseMascot(id) {
-    select(id);
-    saveMascot(undefined, user.name, id);
-  }
-  function react(text, onSent) {
-    lobby.send(mascot, text, () => {
-      animate((value) => value + 1);
-      onSent?.();
-    });
-  }
+  const admission = useRoomAdmission((code) => {
+    setEntering(true);
+    navigation.current = setTimeout(
+      () => go('/rooms/' + code),
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 360,
+    );
+  });
+  const scene = stageScene('together');
+  const recent = lobby.joined[0];
+  const resume = recent && !otherCode;
   function goToEntry() {
-    input.current?.focus({ preventScroll: true });
+    setOtherCode(true);
+    requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
     document.getElementById('lobby-entry')?.scrollIntoView({ block: 'center' });
   }
   function openAlbums(event) {
     albumTrigger.current = event.currentTarget;
     admission.cancel();
+    setDrawer(false);
     setChoosing(true);
   }
   function closeAlbums() {
@@ -60,46 +66,86 @@ export function Lobby({ user }) {
   }
   return (
     <main
-      className="lobby-shell"
+      className="lobby-shell album-lobby"
+      inert={entering || undefined}
+      data-entering={entering}
       style={{
         '--stage-light': scene.paper,
         '--stage-accent': scene.flare,
         '--stage-ink': scene.ink,
       }}
     >
-      <div className="lobby-top-grid">
-        <LobbyStage
-          mascot={mascot}
-          motion={scene.motion}
-          onPortraitReady={setDisplayedMascot}
-          select={chooseMascot}
-          lines={lobby.lines}
-          react={react}
-          signal={signal}
-          busy={lobby.sending}
-          connection={lobby.connection}
-          reconnect={lobby.reconnect}
-          cooling={lobby.cooling}
-          error={lobby.reactionError}
-          muted={lobby.muted}
-          toggleMuted={lobby.toggleMuted}
-        />
-        <RoomEntry
-          ref={input}
-          admission={admission}
-          onOpenAlbums={openAlbums}
-        />
+      <LobbyAtmosphere lobby={lobby} setDrawer={setDrawer} composing={drawer} paused={typing || choosing || entering}/>
+      <div className="cover-spread">
+        <LobbyStage />
+        <div
+          className="cover-ticket"
+          onFocus={(e) => setTyping(e.target.tagName === 'INPUT')}
+          onBlur={() => setTyping(false)}
+        >
+          {resume ? (
+            <section id="lobby-entry" className="lobby-entry">
+              <ResumeRoom
+                room={recent}
+                onJoin={(code) => admission.enter(code, 'card')}
+                attempt={admission.cardAttempt}
+              />
+              <button className="quiet" onClick={goToEntry}>
+                输入其他房间码
+              </button>
+              <button
+                id="lobby-open-albums"
+                className="lobby-open-albums"
+                onClick={openAlbums}
+              >
+                选相簿开房
+              </button>
+            </section>
+          ) : (
+            <RoomEntry
+              ref={input}
+              admission={admission}
+              onOpenAlbums={openAlbums}
+            />
+          )}
+        </div>
+        <div className="cover-directory">
+          <RoomsGallery
+            state={{
+              ...lobby,
+              joined: resume ? lobby.joined.slice(1) : lobby.joined,
+            }}
+            onJoin={(code) => admission.enter(code, 'card')}
+            cardAttempt={admission.cardAttempt}
+            onEmpty={goToEntry}
+            suppressedCode={resume ? recent.code : null}
+          />
+        </div>
       </div>
-      <RoomsGallery
-        state={lobby}
-        onJoin={(code) => admission.enter(code, 'card')}
-        cardAttempt={admission.cardAttempt}
-        onEmpty={goToEntry}
-      />
+    <div className="lobby-walkway" aria-hidden="true">
+      <div className="lobby-walker"><i /></div>
+      <div className="lobby-walker companion"><i /></div>
+    </div>
+      {entering && (
+        <div className="cover-exit" aria-hidden="true">
+          {Array.from({ length: 25 }, (_, i) => (
+            <i
+              key={i}
+              style={{
+                animationDelay:
+                  (Math.abs((i % 5) - 2) + Math.abs(Math.floor(i / 5) - 2)) *
+                    24 +
+                  'ms',
+              }}
+            />
+          ))}
+        </div>
+      )}
       <LobbyDock
-        onJoin={goToEntry}
+        onJoin={resume ? () => admission.enter(recent.code, 'card') : goToEntry}
+        returning={Boolean(resume)}
         onOpenAlbums={openAlbums}
-        suspended={choosing}
+        suspended={choosing || drawer}
       />
       {choosing && (
         <AlbumChooser

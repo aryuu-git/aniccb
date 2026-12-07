@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Layers, LogIn } from 'lucide-react';
 
-export function LobbyDock({ onJoin, onOpenAlbums, suspended }) {
+export function LobbyDock({ onJoin, onOpenAlbums, suspended, returning }) {
   const [entryVisible, setEntryVisible] = useState(true);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   useEffect(() => {
@@ -44,7 +44,7 @@ export function LobbyDock({ onJoin, onOpenAlbums, suspended }) {
       data-suspended={suspended}
     >
       <button type="button" onClick={onJoin}>
-        <LogIn size={17} /> 加入房间
+        <LogIn size={17} /> {returning ? '回到房间' : '加入房间'}
       </button>
       <button type="button" onClick={onOpenAlbums}>
         <Layers size={17} /> 选相簿开房

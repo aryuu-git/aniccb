@@ -1,27 +1,20 @@
 import React, { useState } from 'react';
 import { RotateCw, Send } from 'lucide-react';
-import { LobbySticker } from './LobbySticker.jsx';
 
 export function ReactionComposer({
-  sticker,
   send,
   busy,
   cooling,
   connection,
-  muted,
   reconnect,
   error,
 }) {
   const [draft, setDraft] = useState('');
-  const disabled = muted || connection !== 'ready';
-  const hint = muted
-    ? '弹幕已隐藏'
-    : connection === 'connecting'
-      ? '正在连接…'
-      : '写一句弹幕';
+  const disabled = connection !== 'ready';
+  const hint = connection === 'connecting' ? '正在连接…' : '写一句弹幕';
   function submit(event) {
     event.preventDefault();
-    if (disabled || busy || cooling) return;
+    if (disabled || busy || cooling || !draft.trim()) return;
     send(draft.trim(), () =>
       setDraft((current) => (current === draft ? '' : current)),
     );
@@ -30,16 +23,9 @@ export function ReactionComposer({
   return (
     <form
       className="stage-composer"
-      aria-label={'弹幕：' + sticker.name}
+      aria-label="发送大厅弹幕"
       onSubmit={submit}
     >
-      <span
-        className="composer-sticker"
-        title={sticker.name}
-        aria-hidden="true"
-      >
-        <LobbySticker key={sticker.id} id={sticker.id} sizes="27px" />
-      </span>
       <input
         className="stage-composer-input"
         type="text"
@@ -50,7 +36,7 @@ export function ReactionComposer({
         disabled={disabled}
         onChange={(event) => setDraft(event.target.value)}
       />
-      {connection === 'offline' && !muted ? (
+      {connection === 'offline' ? (
         <button
           type="button"
           className="stage-composer-send"
@@ -62,7 +48,7 @@ export function ReactionComposer({
         <button
           type="submit"
           className="stage-composer-send"
-          disabled={disabled || busy || cooling}
+          disabled={disabled || busy || cooling || !draft.trim()}
           aria-label={busy ? '发送中' : cooling ? '稍等再发' : '发弹幕'}
         >
           {busy || cooling ? (

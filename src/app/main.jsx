@@ -89,10 +89,13 @@ function Login({ setUser }) {
 }
 
 function App() {
-  const [path, setPath] = useState(location.pathname),
+  const [path, setPath] = useState(
+      location.pathname === '/' ? '/lobby' : location.pathname,
+    ),
     [user, setUser] = useState(undefined);
   useEffect(() => {
-    const change = () => setPath(location.pathname);
+    const change = () =>
+      setPath(location.pathname === '/' ? '/lobby' : location.pathname);
     addEventListener('popstate', change);
     api('/me').then(setUser, () => setUser(null));
     return () => removeEventListener('popstate', change);
@@ -109,14 +112,14 @@ function App() {
     deck = path.match(/^\/decks\/([a-z0-9-]+)$/);
   return (
     <>
-      <GlassAtmosphere />
+      {path !== '/lobby' && <GlassAtmosphere />}
       {path !== '/lobby' && <StageCurtain routeKey={path} />}
       <header className={path === '/lobby' ? 'top lobby-topbar' : 'top'}>
         <button className="brand" onClick={() => go('/lobby')}>
           {path !== '/lobby' && (
             <span className="brand-dot" aria-hidden="true" />
           )}
-          <span>猜猜背</span>
+          <span>{path === '/lobby' ? 'AniCCB' : '猜猜背'}</span>
           {path !== '/lobby' && <span className="brand-sub">ANICCB</span>}
         </button>
         <nav aria-label="主导航">
@@ -134,14 +137,20 @@ function App() {
             相簿
           </button>
         </nav>
-        <div className="identity">
-          <span className="identity-pill">{user.name}</span>
-          <IconButton
-            icon={LogOut}
-            label="退出登录"
-            onClick={() => api('/logout', 'POST').then(() => setUser(null))}
-          />
-        </div>
+        {path === '/lobby' ? (
+          <div className="lobby-header-actions">
+            <IconButton icon={LogOut} label="退出登录" onClick={() => api('/logout', 'POST').then(() => setUser(null))}/>
+          </div>
+        ) : (
+          <div className="identity">
+            <span className="identity-pill">{user.name}</span>
+            <IconButton
+              icon={LogOut}
+              label="退出登录"
+              onClick={() => api('/logout', 'POST').then(() => setUser(null))}
+            />
+          </div>
+        )}
       </header>
       {room ? (
         <Room key={room[1]} code={room[1]} user={user} />

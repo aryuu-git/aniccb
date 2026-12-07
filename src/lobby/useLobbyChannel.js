@@ -10,15 +10,6 @@ export function useLobbyChannel() {
   const directory = useRoomDirectory();
   const { refresh } = directory;
   const pending = useRef(false);
-  const quiet = useRef(false);
-  const [muted, setMuted] = useState(() => {
-    try {
-      return localStorage.getItem('aniccb:lobby:quiet') === 'true';
-    } catch {
-      return false;
-    }
-  });
-  quiet.current = muted;
   const [connection, setConnection] = useState('connecting');
   const [reactionError, setReactionError] = useState('');
   const [sending, setSending] = useState(false);
@@ -50,7 +41,7 @@ export function useLobbyChannel() {
     document.addEventListener('visibilitychange', onVisibility);
     resubscribe.current = subscribe;
     socket.on('lobby:reaction', (line) => {
-      if (!quiet.current && !document.hidden) receive(line);
+      if (!document.hidden) receive(line);
     });
     socket.on('lobby:directory-changed', () => {
       if (document.hidden || update) return;
@@ -76,7 +67,7 @@ export function useLobbyChannel() {
     };
   }, [refresh, receive, clear]);
 
-  function send(sticker, text, onSent) {
+  function send(text, onSent) {
     const socket = ref.current;
     if (
       connection !== 'ready' ||
@@ -89,7 +80,7 @@ export function useLobbyChannel() {
     setSending(true);
     socket
       .timeout(4500)
-      .emit('lobby:react', { sticker, text }, (error, result) => {
+      .emit('lobby:react', { text }, (error, result) => {
         pending.current = false;
         if (ref.current !== socket) return;
         setSending(false);
@@ -116,15 +107,6 @@ export function useLobbyChannel() {
       socket.connect();
     }
   }
-  function toggleMuted() {
-    const next = !quiet.current;
-    quiet.current = next;
-    if (next) clear();
-    setMuted(next);
-    try {
-      localStorage.setItem('aniccb:lobby:quiet', String(next));
-    } catch {}
-  }
   return {
     ...directory,
     connection,
@@ -134,7 +116,5 @@ export function useLobbyChannel() {
     sending,
     lines,
     send,
-    muted,
-    toggleMuted,
   };
 }

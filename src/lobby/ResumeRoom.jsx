@@ -47,7 +47,7 @@ export function ResumeRoom({ room, onJoin, attempt }) {
         aria-busy={Boolean(pending)}
         disabled={Boolean(attempt?.pending)}
       >
-        {pending ? '正在进入…' : '返回'}
+        {pending ? '正在进入…' : '回到房间'}
         <ArrowRight size={17} />
       </button>
       {attempt?.code === room.code && attempt.error && (

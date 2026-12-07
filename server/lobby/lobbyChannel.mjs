@@ -1,20 +1,5 @@
 const lobby = 'lobby:reactions';
 const cooldown = 2000;
-const stickers = new Set([
-  'peek',
-  'rush',
-  'cheer',
-  'curious',
-  'laugh',
-  'oops',
-  'focus',
-  'wave',
-  'ready',
-  'wait',
-  'pages',
-  'together',
-]);
-
 export function installLobbyChannel(io, identify) {
   let sequence = 0;
   const lastSent = new Map();
@@ -36,11 +21,9 @@ export function installLobbyChannel(io, identify) {
       const name = identify(socket.request);
       if (!name || !socket.rooms.has(lobby))
         return reply({ error: '请重新连接大厅' });
-      const id = typeof payload === 'string' ? payload : payload?.sticker;
-      if (!stickers.has(id)) return reply({ error: '表情无效' });
       const message =
         typeof payload?.text === 'string' ? payload.text.trim() : '';
-      if ([...message].length > 24 || /[\r\n\t]/.test(message)) {
+      if (!message || [...message].length > 24 || /[\r\n\t]/.test(message)) {
         return reply({ error: '弹幕限单行 24 字' });
       }
       const time = Date.now();
@@ -50,7 +33,6 @@ export function installLobbyChannel(io, identify) {
       io.to(lobby).emit('lobby:reaction', {
         id: ++sequence,
         name,
-        reaction: id,
         message,
         time,
       });

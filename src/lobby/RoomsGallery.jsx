@@ -30,7 +30,7 @@ function RoomCards({ rooms, onJoin, cardAttempt, returning = false }) {
                 </span>
               )}
               <Users size={15} aria-label="在线人数" />
-              <span className="lobby-room-online">{room.count}</span>
+              <span key={room.count} className="lobby-room-online">{room.count}</span>
               <ArrowUpRight
                 className="lobby-room-arrow"
                 size={17}
@@ -49,7 +49,13 @@ function RoomCards({ rooms, onJoin, cardAttempt, returning = false }) {
   );
 }
 
-export function RoomsGallery({ state, onJoin, onEmpty, cardAttempt }) {
+export function RoomsGallery({
+  state,
+  onJoin,
+  onEmpty,
+  cardAttempt,
+  suppressedCode,
+}) {
   const { rooms, joined, loading, refreshing, directoryError, refresh } = state;
   const [latest, ...otherRooms] = joined;
   const [query, setQuery] = useState('');
@@ -158,6 +164,7 @@ export function RoomsGallery({ state, onJoin, onEmpty, cardAttempt }) {
         </div>
       </section>
       {cardAttempt?.error &&
+        cardAttempt.code !== suppressedCode &&
         ![...results, ...joined].some(
           (room) => room.code === cardAttempt.code,
         ) && (

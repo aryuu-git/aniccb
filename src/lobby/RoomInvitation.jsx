@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ArrowRight, Check, Copy, Share2 } from 'lucide-react';
 import { Character } from '../characters/characters.jsx';
 
-export function RoomInvitation({ code, onEnter }) {
+export function RoomInvitation({ code, albumName, onEnter }) {
   const [copyState, setCopyState] = useState('idle');
   const input = useRef(null);
   const url = new URL('/rooms/' + code, window.location.origin).href;
@@ -34,6 +34,11 @@ export function RoomInvitation({ code, onEnter }) {
 
   return (
     <section className="room-invitation" aria-label="房间邀请">
+      <div className="invite-portrait">
+        <Character id="cheer" />
+        <strong>{albumName}</strong>
+        <Character id="laugh" />
+      </div>
       <div className="room-invitation-code">
         <button
           type="button"
@@ -53,7 +58,6 @@ export function RoomInvitation({ code, onEnter }) {
           <span>{code}</span>
           {copyState === 'code' ? <Check size={16} /> : <Copy size={16} />}
         </button>
-        <Character id="ready" sizes="105px" />
       </div>
       <div className="room-invitation-link">
         <input

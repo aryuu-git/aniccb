@@ -1,127 +1,56 @@
-import React, { useEffect, useState } from 'react';
-import { reactions } from '../characters/characters.jsx';
-import { StagePortrait } from './StagePortrait.jsx';
-import { MascotRail } from './MascotRail.jsx';
-import { LobbyDanmaku } from './LobbyDanmaku.jsx';
-import { ReactionComposer } from './ReactionComposer.jsx';
-import { MessageCircle, MessageCircleOff } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Character } from '../characters/characters.jsx';
 
-function StageArt({ mascot, signal, motion, onAvailability, retry }) {
+function Portrait({ poses, className, response, label }) {
+  const [greeting, setGreeting] = useState(false);
+  const timeout = useRef();
+  useEffect(() => () => clearTimeout(timeout.current), []);
+  function greet() {
+    setGreeting(true);
+    clearTimeout(timeout.current);
+    timeout.current = setTimeout(() => setGreeting(false), 1100);
+  }
   return (
-    <div className="lobby-art" aria-hidden="true">
-      <div className="lobby-art-ring" />
-      {signal > 0 && (
-        <div className="stage-send-light" key={signal}>
-          <i />
-          <i />
-          <i />
-        </div>
-      )}
-      <span className="stage-registration stage-registration-top" />
-      <span className="stage-registration stage-registration-bottom" />
-      <div className="lobby-art-tiles">
-        {Array.from({ length: 9 }, (_, index) => (
-          <i key={index} />
+    <button type="button" className={'poster-portrait ' + className}
+      aria-label={label} title={label} data-greeting={greeting} onClick={greet}>
+      <span className="portrait-art">
+        {poses.map(id => <Character key={id} id={id} sizes="(max-width: 640px) 220px, 410px" />)}
+        <Character id={response} className="portrait-reply" />
+      </span>
+      <span className="portrait-flash" aria-hidden="true">✦</span>
+    </button>
+  );
+}
+
+const frames = ['wave', 'together', 'rush', 'peek', 'laugh', 'cheer'];
+
+function Filmstrip() {
+  return (
+    <div className="poster-film" aria-hidden="true">
+      <div className="poster-film-track">
+        {[0, 1].map(copy => (
+          <div className="poster-film-roll" key={copy}>
+            {frames.map(id => <div className="poster-frame" key={id}><Character id={id} sizes="84px" /></div>)}
+          </div>
         ))}
       </div>
-      <StagePortrait
-        mascot={mascot}
-        signal={signal}
-        motion={motion}
-        onAvailability={onAvailability}
-        retry={retry}
-      />
     </div>
   );
 }
 
-export function LobbyStage({
-  mascot,
-  motion,
-  select,
-  lines,
-  react,
-  signal,
-  busy,
-  connection,
-  reconnect,
-  cooling,
-  error,
-  muted,
-  toggleMuted,
-  onPortraitReady,
-}) {
-  const sticker = reactions.find((item) => item.id === mascot);
-  const [failedMascot, setFailedMascot] = useState(null);
-  const [retry, setRetry] = useState(0);
-  const [revealed, setRevealed] = useState(false);
-  useEffect(() => {
-    const timeout = setTimeout(() => setRevealed(true), 1100);
-    return () => clearTimeout(timeout);
-  }, []);
-  const unavailable = failedMascot === mascot;
+export function LobbyStage() {
   return (
-    <section className="lobby-stage">
-      <div className="lobby-stage-frame">
-        <div
-          className="lobby-curtain"
-          data-revealed={revealed}
-          aria-hidden="true"
-        />
-        <StageArt
-          mascot={mascot}
-          signal={signal}
-          motion={motion}
-          retry={retry}
-          onAvailability={(ready) => {
-            setFailedMascot(ready ? null : mascot);
-            setRevealed(true);
-            if (ready) onPortraitReady(mascot);
-          }}
-        />
-        <LobbyDanmaku lines={lines} muted={muted} />
-        <header className="lobby-title">
-          <h1 className="stage-wordmark">
-            <span className="stage-wordmark-lead">猜猜</span>
-            <span className="stage-wordmark-end">背</span>
-          </h1>
-          {unavailable && (
-            <button
-              type="button"
-              className="lobby-reconnect"
-              onClick={() => {
-                setFailedMascot(null);
-                setRetry((value) => value + 1);
-              }}
-            >
-              重载角色图
-            </button>
-          )}
-        </header>
-        <button
-          type="button"
-          className="lobby-sky-toggle"
-          onClick={toggleMuted}
-          aria-label="隐藏大厅弹幕"
-          aria-pressed={muted}
-          title={muted ? '恢复弹幕' : '隐藏弹幕'}
-        >
-          {muted ? <MessageCircleOff size={19} /> : <MessageCircle size={19} />}
-        </button>
+    <section className="cover-scene" aria-label="角色相簿封面">
+      <div className="cover-light" aria-hidden="true" />
+      <div className="poster-grid" aria-hidden="true">
+        {Array.from({length: 25}, (_, index) => (
+          <i key={index} style={{animationDelay: ((index % 5 + Math.floor(index / 5)) * .27 - 4) + 's'}} />
+        ))}
       </div>
-      <div className="stage-console">
-        <MascotRail selected={mascot} select={select} />
-        <ReactionComposer
-          sticker={sticker}
-          send={react}
-          busy={busy}
-          cooling={cooling}
-          connection={connection}
-          muted={muted}
-          reconnect={reconnect}
-          error={error}
-        />
-      </div>
+      <Filmstrip />
+      <h1 className="cover-title">猜猜<span>背</span></h1>
+      <Portrait className="poster-far" poses={['wave', 'curious']} response="laugh" label="和他打招呼" />
+      <Portrait className="poster-near" poses={['together', 'focus']} response="cheer" label="和她打招呼" />
     </section>
   );
 }
