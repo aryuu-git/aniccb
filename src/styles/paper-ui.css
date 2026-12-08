@@ -131,6 +131,7 @@ body:has(.room, .entry, .album-detail) {background: #f4f1e8}
 }
 .room .turn-rail {margin:0 0 8px}
 .room .controls {border-radius:11px;gap:8px}
+.room .turn-controls {margin:0 0 8px;padding:6px 9px}
 .room .controls.buzz-controls {margin:0 0 8px;background:var(--cover-cream)}
 .room .reveal-controls {background:#edf1f9}
 .room[data-phase='finished'] .standings {border-top:4px solid #ba8d3e}

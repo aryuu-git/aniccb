@@ -103,6 +103,8 @@ export function Lobby({ user }) {
                 room={recent}
                 onJoin={(code) => admission.enter(code, 'card')}
                 attempt={admission.cardAttempt}
+                viewer={user.name}
+                onEnded={lobby.refresh}
               />
               <button className="quiet" onClick={goToEntry}>
                 输入其他房间码
@@ -132,6 +134,7 @@ export function Lobby({ user }) {
             onJoin={(code) => admission.enter(code, 'card')}
             cardAttempt={admission.cardAttempt}
             onEmpty={goToEntry}
+            viewer={user.name}
             suppressedCode={resume ? recent.code : null}
           />
         </div>

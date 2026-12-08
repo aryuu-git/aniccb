@@ -1,9 +1,10 @@
 import React from 'react';
 import { ArrowRight, Users } from 'lucide-react';
 import { Character } from '../characters/characters.jsx';
+import { EndRoomButton } from '../room/EndRoomButton.jsx';
 import './resumeRoom.css';
 
-export function ResumeRoom({ room, onJoin, attempt }) {
+export function ResumeRoom({ room, onJoin, attempt, viewer, onEnded }) {
   const active = room.phase !== 'waiting';
   const pending = attempt?.code === room.code && attempt.pending;
   return (
@@ -40,16 +41,21 @@ export function ResumeRoom({ room, onJoin, attempt }) {
         id={active ? 'rush' : 'wave'}
         sizes="125px"
       />
-      <button
-        className="lobby-primary resume-room-action"
-        type="button"
-        onClick={() => onJoin(room.code)}
-        aria-busy={Boolean(pending)}
-        disabled={Boolean(attempt?.pending)}
-      >
-        {pending ? '正在进入…' : '回到房间'}
-        <ArrowRight size={17} />
-      </button>
+      <div className="resume-room-actions">
+        <button
+          className="lobby-primary resume-room-action"
+          type="button"
+          onClick={() => onJoin(room.code)}
+          aria-busy={Boolean(pending)}
+          disabled={Boolean(attempt?.pending)}
+        >
+          {pending ? '正在进入…' : '回到房间'}
+          <ArrowRight size={17} />
+        </button>
+        {room.host === viewer && (
+          <EndRoomButton key={room.code} room={room} onEnded={onEnded} />
+        )}
+      </div>
       {attempt?.code === room.code && attempt.error && (
         <p className="lobby-room-error" role="alert">
           {attempt.error}

@@ -164,6 +164,12 @@ export function rooms({ app, db, io, identify, media }) {
     room.phase = room.round + 1 === room.cards.length ? 'finished' : 'settled';
     archiveRound(room);
   }
+  function refundFlips(room) {
+    const players = new Map(room.players.map(player => [player.name, player]));
+    for (const event of room.roundActivity ?? []) {
+      if (event.type === 'flip') players.get(event.name).score += event.points;
+    }
+  }
   // Resume older games without awarding points again or changing archived rounds.
   for (const room of all.values()) {
     if (room.ownerJudges || ['waiting', 'finished'].includes(room.phase)) continue;
@@ -201,12 +207,34 @@ export function rooms({ app, db, io, identify, media }) {
     const room = all.get(req.params.code);
     if (!room) return res.status(404).json({ error: '找不到这个房间' });
     if (!room.players.some((player) => player.name === req.user)) {
+      if (room.phase === 'finished')
+        return res.status(409).json({ error: '这场对局已结束' });
       if (!canJoinNew(room, req.user))
         return res.status(409).json({ error: '这场对局已经开始' });
       if (room.players.length >= 17)
         return res.status(409).json({ error: '房间已满' });
     }
     res.json({ code: room.code, deckName: room.deckName });
+  });
+  app.post('/api/rooms/:code/terminate', (req, res) => {
+    const room = all.get(req.params.code);
+    if (!room) return res.status(404).json({ error: '找不到这个房间' });
+    if (room.host !== req.user)
+      return res.status(403).json({ error: '只有房主可以终止对局' });
+    if (room.phase === 'finished') return res.sendStatus(204);
+    if (busy.has(room.code))
+      return res.status(409).json({ error: '对局正在切换，请稍后再试' });
+    if (['playing', 'open', 'buzzed'].includes(room.phase)) {
+      refundFlips(room);
+      room.tiles = [];
+      room.roundActivity = [];
+      room.skipped = true;
+    }
+    room.buzz = null;
+    room.terminated = true;
+    room.phase = 'finished';
+    persist(room);
+    res.sendStatus(204);
   });
   app.post('/api/rooms', (req, res) => {
     const deck = db
@@ -291,6 +319,7 @@ export function rooms({ app, db, io, identify, media }) {
         room = all.get(String(code));
       requireThat(room, '房间不存在');
       if (!room.players.some((p) => p.name === name)) {
+        requireThat(room.phase !== 'finished', '这场对局已结束');
         requireThat(canJoinNew(room, name), '对局已经开始');
         requireThat(room.players.length < 17, '房间已满');
         room.players.push({
@@ -406,10 +435,7 @@ export function rooms({ app, db, io, identify, media }) {
           case 'skip': {
             requireThat(host && ['playing', 'buzzed', 'open'].includes(room.phase) &&
               !online(room, referee), '只有裁判离线时，房主可以跳过');
-            const players = new Map(room.players.map(player => [player.name, player]));
-            for (const event of room.roundActivity ?? []) {
-              if (event.type === 'flip') players.get(event.name).score += event.points;
-            }
+            refundFlips(room);
             logRoomEvent(room, { type: 'skip' });
             settle(room, null, true);
             break;

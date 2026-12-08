@@ -13,6 +13,7 @@ import { useRoundBeat } from './useRoundBeat.js';
 import { RoomBoard } from './RoomBoard.jsx';
 import { RoomRoster } from './RoomRoster.jsx';
 import { useRoomConnection } from './useRoomConnection.js';
+import { EndRoomButton } from './EndRoomButton.jsx';
 
 function copyLink() {
   if (navigator.clipboard) return navigator.clipboard.writeText(location.href);
@@ -131,9 +132,9 @@ function TurnActions({ room, name, host, judge, canGuess, judgeOnline, connected
   const locked = room.locked.includes(name);
   const turnOnline = room.players.some(player => player.name === turn && player.online);
   return (
-    <div className="controls">
+    <div className="controls turn-controls">
       <RoomStatus>
-        {!judgeOnline ? '等待裁判上线' : allOpened ? '已翻完' : !turnOnline ? '等待猜图玩家上线' : mine ? '轮到你' : turn + ' 的回合'}
+        {!connected ? '正在重连' : !judgeOnline ? '等待裁判上线' : judge ? '你是本轮裁判' : allOpened ? '已翻完' : !turnOnline ? '等待猜图玩家上线' : mine ? '轮到你' : turn + ' 的回合'}
       </RoomStatus>
       {judge && allOpened && (
         <button
@@ -147,6 +148,7 @@ function TurnActions({ room, name, host, judge, canGuess, judgeOnline, connected
       {skip}
       {canGuess && (
         <button
+          type="button"
           className="primary buzz"
           disabled={locked || !connected || !judgeOnline}
           onClick={() => move('buzz')}
@@ -183,7 +185,7 @@ function Chat({ send, connected }) {
           disabled={!connected}
           send={(reaction) => send('danmaku', { reaction })}
         />
-        <button className="quiet" disabled={!connected}>
+        <button type="submit" className="quiet" disabled={!connected}>
           发送
         </button>
       </form>
@@ -240,19 +242,29 @@ export function Room({ code, user }) {
             {waiting ? '房间' : room.phase === 'finished' ? '对局结束' : '对局'}
           </h1>
         </div>
-        <button
-          className="secondary"
-          title="复制邀请链接"
-          onClick={() =>
-            copyLink().then(
-              () => setError('已复制邀请链接'),
-              () => setError('请复制地址栏链接'),
-            )
-          }
-        >
-          <Copy size={16} />
-          {code}
-        </button>
+        <div className="room-header-actions">
+          {host && room.phase !== 'finished' && <EndRoomButton key={code} room={room} />}
+          {room.phase === 'finished' ? (
+            <button className="secondary" onClick={() => go('/lobby')}>
+              <ArrowLeft size={16} />
+              返回大厅
+            </button>
+          ) : (
+            <button
+              className="secondary"
+              title="复制邀请链接"
+              onClick={() =>
+                copyLink().then(
+                  () => setError('已复制邀请链接'),
+                  () => setError('请复制地址栏链接'),
+                )
+              }
+            >
+              <Copy size={16} />
+              {code}
+            </button>
+          )}
+        </div>
       </header>
       {error && (
         <p className="room-feedback" role="status">
@@ -263,7 +275,16 @@ export function Room({ code, user }) {
         <section className="stage glass motion-stage" data-phase={room.phase}>
           <ReactionSky lines={lines} waiting={waiting} />
           <StageImpact beat={beat} />
-          {waiting ? (
+          {room.terminated ? (
+            <div className="controls">
+              <RoomStatus>房主已终止对局</RoomStatus>
+              {room.completedCount > 0 && (
+                <button className="quiet" onClick={() => setReview(true)}>
+                  回顾
+                </button>
+              )}
+            </div>
+          ) : waiting ? (
             <Waiting
               room={room}
               host={host}
@@ -284,7 +305,7 @@ export function Room({ code, user }) {
               {!settled && room.phase !== 'buzzed' && judgeOnline && <TurnRail room={room} viewer={name} />}
               {judge && room.judge !== room.author && !settled &&
                 <JudgePreview key={room.round} code={code} round={room.round} />}
-              {room.phase === 'buzzed' && actions}
+              {!settled && actions}
               {!room.skipped && <RoomBoard
                 room={room}
                 code={code}
@@ -292,10 +313,10 @@ export function Room({ code, user }) {
                 settled={settled}
                 onFlip={(index) => move('flip', index)}
               />}
-              {room.phase !== 'buzzed' && actions}
+              {settled && actions}
             </>
           )}
-          <Chat send={send} connected={connected} />
+          {!room.terminated && <Chat send={send} connected={connected} />}
         </section>
         <div className="room-side">
           <RoomRoster room={room} user={name} />

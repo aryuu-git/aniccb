@@ -55,6 +55,7 @@ export function RoomsGallery({
   onEmpty,
   cardAttempt,
   suppressedCode,
+  viewer,
 }) {
   const { rooms, joined, loading, refreshing, directoryError, refresh } = state;
   const [latest, ...otherRooms] = joined;
@@ -76,7 +77,8 @@ export function RoomsGallery({
           <header>
             <h2 id="lobby-joined-heading">返回房间</h2>
           </header>
-          <ResumeRoom room={latest} onJoin={onJoin} attempt={cardAttempt} />
+          <ResumeRoom room={latest} onJoin={onJoin} attempt={cardAttempt}
+            viewer={viewer} onEnded={refresh} />
           {otherRooms.length > 0 && (
             <RoomCards
               rooms={otherRooms}
