@@ -20,9 +20,10 @@ export function RoomRoster({ room, user }) {
   const waiting = room.phase === 'waiting';
   const active = room.phase === 'playing' ? room.order[room.turnIndex] : null;
   const players = listPlayers(room, waiting);
+  const heading = waiting ? '玩家' : room.phase === 'finished' ? '最终比分' : '排行榜';
   return (
-    <aside className="standings glass" aria-label={waiting ? '玩家' : '排行榜'}>
-      <h2>{waiting ? '玩家' : '排行榜'}</h2>
+    <aside className="standings glass" aria-label={heading}>
+      <h2>{heading}</h2>
       {players.map((player) => {
         const host = player.name === room.host;
         return (

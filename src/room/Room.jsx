@@ -178,7 +178,7 @@ export function Room({ code, user }) {
   const move = (type, value) => send('move', { type, value });
   if (!room)
     return (
-      <main className="shell">
+      <main className="shell room room-connecting">
         <button className="back-link" onClick={() => go('/lobby')}>
           <ArrowLeft size={16} />
           大厅
@@ -194,8 +194,18 @@ export function Room({ code, user }) {
     connected &&
     room.phase === 'playing' &&
     room.order[room.turnIndex] === name;
+  const actions = (
+    <TurnActions
+      room={room}
+      name={name}
+      host={host}
+      connected={connected}
+      move={move}
+      review={() => setReview(true)}
+    />
+  );
   return (
-    <main className="shell room">
+    <main className="shell room" data-phase={room.phase}>
       <header className="headline">
         <div>
           <small className="muted">{room.deckName}</small>
@@ -235,7 +245,8 @@ export function Room({ code, user }) {
             />
           ) : (
             <>
-              <TurnRail room={room} viewer={name} />
+              {!settled && room.phase !== 'buzzed' && <TurnRail room={room} viewer={name} />}
+              {room.phase === 'buzzed' && actions}
               <RoomBoard
                 room={room}
                 code={code}
@@ -243,14 +254,7 @@ export function Room({ code, user }) {
                 settled={settled}
                 onFlip={(index) => move('flip', index)}
               />
-              <TurnActions
-                room={room}
-                name={name}
-                host={host}
-                connected={connected}
-                move={move}
-                review={() => setReview(true)}
-              />
+              {room.phase !== 'buzzed' && actions}
             </>
           )}
           <Chat send={send} connected={connected} />

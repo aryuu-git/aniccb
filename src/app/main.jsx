@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowRight, LogOut } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { api, go } from '../shared/client.js';
 import { Albums, AlbumDetail } from '../albums/Albums.jsx';
+import { Header } from './Header.jsx';
 import { Lobby } from '../lobby/Lobby.jsx';
 import { SessionEntrance } from '../motion/SessionEntrance.jsx';
-import { GlassAtmosphere } from '../motion/GlassAtmosphere.jsx';
 import { StageCurtain } from '../motion/StageCurtain.jsx';
 import '../motion/motion.css';
 import '../styles/style.css';
@@ -13,20 +13,8 @@ import '../albums/album.css';
 import '../styles/studio.css';
 import '../styles/theme.css';
 import { Room } from '../room/Room.jsx';
+import '../styles/paper-ui.css';
 
-function IconButton({ icon: Icon, label, ...props }) {
-  return (
-    <button
-      type="button"
-      className="icon"
-      title={label}
-      aria-label={label}
-      {...props}
-    >
-      <Icon size={19} />
-    </button>
-  );
-}
 function Login({ setUser }) {
   const [error, fail] = useState(''),
     [busy, wait] = useState(false);
@@ -75,8 +63,6 @@ function Login({ setUser }) {
         </form>
       </section>
       <div className="entry-art" aria-hidden="true">
-        <div className="art-grid" />
-        <div className="art-ring" />
         <div className="art-board">
           {Array.from({ length: 25 }, (_, i) => (
             <i key={i} data-cell={i}></i>
@@ -104,7 +90,6 @@ function App() {
   if (!user)
     return (
       <>
-        <GlassAtmosphere />
         <Login setUser={setUser} />
       </>
     );
@@ -112,46 +97,9 @@ function App() {
     deck = path.match(/^\/decks\/([a-z0-9-]+)$/);
   return (
     <>
-      {path !== '/lobby' && <GlassAtmosphere />}
-      {path !== '/lobby' && <StageCurtain routeKey={path} />}
-      <header className={path === '/lobby' ? 'top lobby-topbar' : 'top'}>
-        <button className="brand" onClick={() => go('/lobby')}>
-          {path !== '/lobby' && (
-            <span className="brand-dot" aria-hidden="true" />
-          )}
-          <span>{path === '/lobby' ? 'AniCCB' : '猜猜背'}</span>
-          {path !== '/lobby' && <span className="brand-sub">ANICCB</span>}
-        </button>
-        <nav aria-label="主导航">
-          <button
-            className={path === '/lobby' || room ? 'active' : ''}
-            aria-current={path === '/lobby' ? 'page' : undefined}
-            onClick={() => go('/lobby')}
-          >
-            大厅
-          </button>
-          <button
-            className={!room && path !== '/lobby' ? 'active' : ''}
-            onClick={() => go('/decks')}
-          >
-            相簿
-          </button>
-        </nav>
-        {path === '/lobby' ? (
-          <div className="lobby-header-actions">
-            <IconButton icon={LogOut} label="退出登录" onClick={() => api('/logout', 'POST').then(() => setUser(null))}/>
-          </div>
-        ) : (
-          <div className="identity">
-            <span className="identity-pill">{user.name}</span>
-            <IconButton
-              icon={LogOut}
-              label="退出登录"
-              onClick={() => api('/logout', 'POST').then(() => setUser(null))}
-            />
-          </div>
-        )}
-      </header>
+      {room && <StageCurtain routeKey={path} />}
+      <Header view={path === '/lobby' ? 'lobby' : room ? 'room' : 'albums'} name={user.name}
+        onLogout={() => api('/logout', 'POST').then(() => setUser(null))}/>
       {room ? (
         <Room key={room[1]} code={room[1]} user={user} />
       ) : deck ? (

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { normalizeRoomCode } from './useRoomAdmission.js';
 
 export function RoomCodeField({ inputRef, code, edit, error }) {
   const [caret, setCaret] = useState(0);
@@ -35,14 +36,26 @@ export function RoomCodeField({ inputRef, code, edit, error }) {
         onFocus={track}
         onPaste={(event) => {
           const pasted = event.clipboardData.getData('text');
-          if (!/^\s*(?:https?:\/\/|\/)/i.test(pasted.normalize('NFKC'))) return;
+          const normalized = normalizeRoomCode(pasted);
+          if (normalized.length !== 6) return;
           event.preventDefault();
-          edit(pasted);
+          edit(normalized);
           setCaret(6);
+          const field = event.currentTarget;
+          requestAnimationFrame(() => {
+            if (document.activeElement === field) field.setSelectionRange(6, 6);
+          });
         }}
         onChange={(event) => {
-          edit(event.currentTarget.value);
-          track(event);
+          const field = event.currentTarget;
+          const next = normalizeRoomCode(field.value.slice(0, field.selectionStart ?? field.value.length)).length;
+          edit(field.value);
+          setCaret(next);
+          if (!event.nativeEvent.isComposing) {
+            requestAnimationFrame(() => {
+              if (document.activeElement === field) field.setSelectionRange(next, next);
+            });
+          }
         }}
       />
     </div>

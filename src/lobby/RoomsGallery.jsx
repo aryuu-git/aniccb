@@ -133,33 +133,22 @@ export function RoomsGallery({
               {directoryError}
             </p>
           )}
-          {loading && !rooms.length && !directoryError && (
-            <p className="lobby-no-rooms" role="status">
-              正在查找房间…
-            </p>
-          )}
-          {results.length > 0 && (
-            <RoomCards
-              rooms={results}
-              onJoin={onJoin}
-              cardAttempt={cardAttempt}
-            />
-          )}
-          {!loading && filtered && !results.length && !directoryError && (
-            <div className="lobby-no-rooms">
-              <span role="status">没有符合搜索的房间</span>
-              <button type="button" onClick={clearSearch}>
-                清空搜索
-              </button>
-            </div>
-          )}
-          {!loading && !filtered && !rooms.length && (
-            <div className="lobby-no-rooms">
-              {!directoryError && <span>暂无开放房间</span>}
-              <button type="button" onClick={onEmpty}>
-                用房间码加入
-              </button>
-            </div>
+          {results.length > 0 ? (
+            <RoomCards rooms={results} onJoin={onJoin} cardAttempt={cardAttempt} />
+          ) : !directoryError && (
+            loading ? (
+              <p className="lobby-no-rooms" role="status">正在查找房间…</p>
+            ) : filtered ? (
+              <div className="lobby-no-rooms">
+                <span role="status">没有符合搜索的房间</span>
+                <button type="button" onClick={clearSearch}>清空搜索</button>
+              </div>
+            ) : (
+              <div className="lobby-no-rooms lobby-room-idle">
+                <span role="status"><span aria-hidden="true">( ˘ω˘ ) zZZ</span> 暂无开放房间</span>
+                <button type="button" onClick={onEmpty}>用房间码加入</button>
+              </div>
+            )
           )}
         </div>
       </section>

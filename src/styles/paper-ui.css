@@ -1,0 +1,196 @@
+:root {
+  --cover-ink: #263754;
+  --cover-blue: #303e7a;
+  --cover-paper: #fffdf8;
+  --cover-cream: #f8e6bf;
+  --cover-sky: #e6edf7;
+  --cover-line: #a3b3ce;
+  --cover-shadow: #abb7ca;
+}
+body:has(.room, .entry, .album-detail) {background: #f4f1e8}
+#root > :is(.room,.album-detail) {
+  width: var(--lobby-frame, min(1168px, calc(100% - 28px)));
+  max-width: none;
+  margin: 0 auto;
+  padding: clamp(24px,3.4svh,38px) 0 42px;
+  color: var(--cover-ink);
+  animation: none;
+}
+:is(.room,.album-detail,.photo-browser,.round-review,.lobby-chooser) :is(button,input):focus-visible {
+  outline: 2px solid var(--cover-blue);
+  outline-offset: 3px;
+}
+#root .entry {
+  width: min(1080px, calc(100% - 28px));
+  min-height: 0;
+  margin: clamp(28px, 12vh, 120px) auto 32px;
+  padding: 0;
+  grid-template-columns: minmax(0,.82fr) minmax(0,1.18fr);
+  align-items: stretch;
+  gap: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--cover-ink);
+  border-radius: 20px;
+  background: var(--cover-paper);
+  box-shadow: 4px 5px 0 var(--cover-shadow);
+}
+.entry .entry-copy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  padding: clamp(24px,5vw,64px);
+  background: var(--cover-paper);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.entry .entry-copy form {width:100%}
+.entry .entry-brand,.entry .entry-copy h1 {color: var(--cover-ink);text-shadow: none}
+.entry .entry-brand {padding: 0; margin-bottom: 10px; background:none; letter-spacing:0; font-size:1rem}
+.entry .entry-copy h1 {font: 900 clamp(42px, 6vw, 84px)/1 'Microsoft YaHei', sans-serif;letter-spacing:-.08em}
+.entry .entry-copy h1 span {color:#88423d}
+.entry .entry-field {border:1.5px solid var(--cover-line);border-radius:11px;box-shadow:none}
+.entry .entry-field:focus-within {outline:2px solid var(--cover-blue);outline-offset:2px}
+.entry .entry-field button,.entry .entry-field button:hover {background: var(--cover-blue);color:white;border:0;box-shadow:none}
+.entry .entry-field button:disabled {background:var(--cover-sky);color:#435476}
+.entry .entry-art {
+  grid-column:2;
+  grid-row:1;
+  min-height: clamp(320px, 39vw, 485px);
+  height: auto;
+  border:0;
+  border-inline-start:1px solid var(--cover-ink);
+  border-radius:0;
+  box-shadow:none;
+  background:#e1eaf1;
+  overflow:hidden;
+}
+.entry .entry-art::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:#f7e6bc;
+  clip-path:polygon(0 0,74% 0,46% 100%,0 100%);
+}
+.entry .art-board {background:transparent;box-shadow:none}
+.entry .art-board i {background:#d2ddeb;border:1px solid #8698b1;box-shadow:2px 2px #a8b5c5}
+.entry .art-board i:nth-child(4n) {background:#edbcaa}
+.room .headline {margin:0 0 12px}
+.room .headline h1 {color:var(--cover-ink);text-shadow:none;font-size:clamp(26px,4vw,43px)}
+.room .arena {gap:14px}
+.room .stage,.room .standings,.room .room-activity,.room-connecting,
+.album-detail .album-spread,.photo-browser.glass,.round-review.glass,
+.album-detail .confirmation,.lobby-chooser {
+  background: var(--cover-paper);
+  border: 1.5px solid var(--cover-ink);
+  border-radius: 16px;
+  box-shadow: 3px 4px 0 var(--cover-shadow);
+  backdrop-filter: none;
+  color: var(--cover-ink);
+}
+.room .stage {padding:clamp(10px,2vw,21px);min-width:0}
+.room .stage[data-phase='waiting'] {background: #f7f0de}
+.room .waiting {min-height:210px}
+.room .waiting .turn-ring {
+  background:var(--cover-cream);
+  box-shadow:0 0 0 6px #e4eaf3,0 0 0 7px var(--cover-line);
+}
+.room .reaction-sky,.room .reaction-sky.waiting-sky {
+  position:absolute;
+  inset:6px 8px auto;
+  z-index:3;
+  min-height:0;
+  height:60px;
+  margin:0;
+  background:none;
+  box-shadow:none;
+  pointer-events:none;
+}
+.room .sky-glow {display:none}
+.room .reaction-sky[data-active='false'] {width:1px;height:1px}
+.room .board-wrap {background:#f4f7fb;border:1px solid var(--cover-line);box-shadow:none}
+.room .board {background:#d2dceb;box-shadow:none;animation:paper-slide .22s steps(6,end)}
+.room .board.revealed img {animation:paper-reveal-in .3s steps(8,end) both}
+.room .board :is(.tile.cost-1,.tile.cost-3,.tile.cost-5) {
+  background:#e8effa;
+  border:1px solid #b0c1da;
+  box-shadow:none;
+}
+.room .board .tile.cost-3 {background:#f6edd8}
+.room .board .tile.cost-5 {background:#efd4c5}
+.room .board .tile:not(:disabled):hover {border-color:var(--cover-blue);background:#dce6ff}
+.room :is(.turn-rail,.controls,.danmaku-form,.player.current,.round-line) {
+  color:var(--cover-ink);
+  background:#f4f6fa;
+  box-shadow:none;
+  border-color:#c5d0e1;
+}
+.room .turn-rail {margin:0 0 8px}
+.room .controls {border-radius:11px;gap:8px}
+.room .controls.buzz-controls {margin:0 0 8px;background:var(--cover-cream)}
+.room .reveal-controls {background:#edf1f9}
+.room[data-phase='finished'] .standings {border-top:4px solid #ba8d3e}
+.room .room-side {gap:12px}
+.room .danmaku-form input {background:white;border:1px solid var(--cover-line)}
+.room .standings h2,.room .activity-heading h2 {color:var(--cover-ink)}
+.room .activity-line {--point:#3a609d}
+.room .activity-line[data-tone='pink'],.room .activity-line[data-tone='rose'] {--point:#93463d}
+:is(.room,.album-detail) .primary,
+.lobby-chooser .lobby-primary:not(:disabled) {
+  color:#fff;
+  background:var(--cover-blue);
+  border:1px solid var(--cover-blue);
+  box-shadow:0 2px #1e2b53;
+}
+:is(.room,.album-detail) .primary:disabled {
+  background:var(--cover-sky);color:#495571;border-color:#bdcada;box-shadow:none;
+}
+:is(.room,.album-detail,.photo-browser,.round-review) :is(.secondary,.icon) {
+  background:white;border:1px solid var(--cover-line);color:var(--cover-ink);box-shadow:none;
+}
+.album-detail .back-link {color:var(--cover-blue)}
+.album-detail .album-index {
+  background:#f8eed9;
+  border-inline-end:1px solid var(--cover-line);
+  box-shadow:none;
+}
+.album-detail .album-index h1,.album-detail .paper-heading h2 {color:var(--cover-ink);text-shadow:none}
+.album-detail .album-paper {background:var(--cover-paper)}
+.album-detail .album-paper.dragging {background:#e8eff9;outline-color:var(--cover-blue)}
+.album-detail .photo-add {background:#f5e9cc;border-color:#ae9570;color:var(--cover-ink)}
+.album-detail .upload-panel {background:#eaf0f8;border:1px solid #bcc9dd;box-shadow:none}
+.photo-browser .viewer-photo,.round-playback {background:#eff3f9;border:1px solid var(--cover-line)}
+.photo-browser::backdrop,.round-review::backdrop,.lobby-chooser::backdrop {background:#1e293b76;backdrop-filter:none}
+.round-review .review-outcome,.room-invitation .invite-portrait {background:var(--cover-cream)}
+.round-review .review-page {animation:paper-slide .22s steps(6,end)}
+.round-review .playback-mask i:not([data-open='true']) {background:#dce6f6}
+.lobby-chooser header {border-bottom-color:#c8d1df}
+.lobby-chooser .chooser-group label:has(:checked) {background:#f8e6bf;border-color:#a08b66}
+.lobby-chooser .chooser-selection {background:#edf1f8}
+.lobby-chooser .room-invitation-code {background:#f4f6fa}
+.lobby-chooser .invitation-copy-code {color:var(--cover-ink)}
+@keyframes paper-slide {from {transform:translateY(6px)}}
+@keyframes paper-reveal-in {from {clip-path:inset(14% 14%);transform:scale(.985)}to{clip-path:inset(0);transform:none}}
+@media (max-width:700px) {
+  #root .entry {grid-template-columns: minmax(0,1fr);margin-top:24px}
+  .entry .entry-art {grid-column:1;grid-row:1;min-height:190px;border-inline-start:0;border-bottom:1px solid var(--cover-ink)}
+  .entry .entry-copy {grid-row:2;padding:21px 20px 25px}
+  .entry .entry-copy h1 {margin-bottom:15px}
+  .album-detail .album-index {border-inline-end:0;border-bottom:1px solid var(--cover-line)}
+  .room .arena {gap:10px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .room .board,.room .board.revealed img,.round-review .review-page {animation:none}
+}
+@media (max-width:700px) {
+  .room .buzz-controls:has(button) {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .room .buzz-controls:has(button) .status {grid-column:1 / -1}
+  .room .buzz-controls button {justify-content:center}
+}

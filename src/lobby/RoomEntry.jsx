@@ -26,6 +26,7 @@ export const RoomEntry = forwardRef(function RoomEntry(
         <button
           type="submit"
           className="lobby-primary"
+          data-code-ready={code.length === 6 && !pending}
           disabled={code.length !== 6 || pending}
         >
           {pending ? '正在进入…' : '进入房间'} <ArrowRight size={19} />

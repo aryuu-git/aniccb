@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { go } from '../shared/client.js';
 import { LobbyStage } from './LobbyStage.jsx';
+import { LobbyWalkway } from './LobbyWalkway.jsx';
 import { LobbyAtmosphere } from './LobbyAtmosphere.jsx';
 import { RoomEntry } from './RoomEntry.jsx';
 import { RoomsGallery } from './RoomsGallery.jsx';
@@ -37,8 +38,21 @@ export function Lobby({ user }) {
   const resume = recent && !otherCode;
   function goToEntry() {
     setOtherCode(true);
-    requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
-    document.getElementById('lobby-entry')?.scrollIntoView({ block: 'center' });
+    requestAnimationFrame(() => {
+      const field = input.current;
+      if (!field) return;
+      const cells = field.closest('.room-code-field');
+      field.focus({ preventScroll: true });
+      field.setSelectionRange(field.value.length, field.value.length);
+      cells.scrollIntoView({ block: 'center' });
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        cells.getAnimations().forEach(animation => animation.cancel());
+        cells.animate(
+          [{ outline: '2px solid #303e7a', outlineOffset: '5px' }, { outline: '2px solid #303e7a', outlineOffset: '1px' }],
+          { duration: 560, iterations: 2, easing: 'steps(2, end)' },
+        );
+      }
+    });
   }
   function openAlbums(event) {
     albumTrigger.current = event.currentTarget;
@@ -122,10 +136,7 @@ export function Lobby({ user }) {
           />
         </div>
       </div>
-    <div className="lobby-walkway" aria-hidden="true">
-      <div className="lobby-walker"><i /></div>
-      <div className="lobby-walker companion"><i /></div>
-    </div>
+      <LobbyWalkway />
       {entering && (
         <div className="cover-exit" aria-hidden="true">
           {Array.from({ length: 25 }, (_, i) => (

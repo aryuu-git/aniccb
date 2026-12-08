@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ArrowLeft, Plus, X } from 'lucide-react';
 import { api, go, initial, useData } from '../shared/client.js';
-import { ShelfSticker } from '../motion/SessionEntrance.jsx';
+import { AlbumBanner } from './AlbumBanner.jsx';
 import { AlbumReadiness } from '../motion/AlbumReadiness.jsx';
 import { UploadPanel } from './UploadPanel.jsx';
 import { AlbumShelf } from './AlbumShelf.jsx';
@@ -14,26 +14,42 @@ import { PhotoBrowser, PhotoThumbnail } from './PhotoBrowser.jsx';
 import { useUploads } from './uploads.js';
 
 export function Albums({ user }) {
-  const [albums, , error] = useData('/decks');
+  const [catalog, refresh, error] = useData('/decks');
+  const [created, setCreated] = useState([]);
+  const albums = catalog && [
+    ...created.filter(album => !catalog.some(entry => entry.id === album.id)),
+    ...catalog,
+  ];
   const [creating, setCreating] = useState(false);
+  const [createPulse, setCreatePulse] = useState(0);
+  const [confirmation, setConfirmation] = useState('');
+  const createInput = useRef(null);
+  React.useEffect(() => {
+    if (creating) createInput.current?.focus({ preventScroll: true });
+  }, [creating]);
   const [filter, search] = useState('');
   const [failure, fail] = useState('');
   const [busy, wait] = useState(false);
   const { recent, order, changeOrder } = useAlbumPreferences(user.name);
   const list = orderedAlbums(albums ?? [], filter, order);
-  const recentAlbums = recent
-    .map((id) => albums?.find((album) => album.id === id))
-    .filter(Boolean)
-    .slice(0, 3);
+  const searchInput = useRef(null);
+  const lastOpened = recent.find(id => albums?.some(album => album.id === id));
+  const totalImages = albums?.reduce((sum, album) => sum + album.total, 0);
   async function create(event) {
     event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    const name = new FormData(form).get('name').trim();
     wait(true);
     fail('');
     try {
-      const { id } = await api('/decks', 'POST', {
-        name: new FormData(event.currentTarget).get('name'),
-      });
-      go('/decks/' + id);
+      const { id } = await api('/decks', 'POST', { name });
+      setCreated(current => [{ id, name, total: 0, preview: [] }, ...current]);
+      setConfirmation('已创建相簿 ' + name);
+      search('');
+      setCreating(false);
+      form.reset();
+      void refresh();
     } catch (err) {
       fail(err.message);
     } finally {
@@ -42,56 +58,51 @@ export function Albums({ user }) {
   }
   return (
     <main className="shell albums">
-      <header className="album-heading">
-        <div>
-          <h1>相簿</h1>
-          {albums && <span className="album-count">{albums.length} 本</span>}
+      <AlbumBanner albums={albums} images={totalImages} creating={creating} onToggle={() => {
+        setCreating(!creating);
+        fail('');
+      }} />
+      <div className="album-create-drawer" data-open={creating} inert={!creating || undefined}>
+        <div className="album-create-inner">
+          <form className="inline album-create" id="album-create" onSubmit={create}>
+            {createPulse > 0 && creating && <span key={createPulse} className="album-create-pulse" aria-hidden="true" />}
+            <input
+              ref={createInput}
+              name="name"
+              placeholder="相簿名"
+              aria-label="相簿名"
+              required
+              maxLength="28"
+            />
+            <button className="album-paper-button" disabled={busy}>创建</button>
+          </form>
         </div>
-        <ShelfSticker creating={creating} />
-        <button
-          className="primary"
-          onClick={() => {
-            setCreating(!creating);
-            fail('');
-          }}
-          aria-expanded={creating}
-        >
-          {creating ? <X size={17} /> : <Plus size={17} />}{' '}
-          {creating ? '取消' : '新建相簿'}
-        </button>
-      </header>
-      {creating && (
-        <form className="inline glass" onSubmit={create}>
-          <input
-            name="name"
-            placeholder="相簿名"
-            aria-label="相簿名"
-            required
-            maxLength="28"
-            autoFocus
-          />
-          <button className="primary" disabled={busy}>
-            创建
-          </button>
-        </form>
-      )}
-      {albums && (
+      </div>
+      <span className="sr-only" role="status">{confirmation}</span>
+      {albums?.length > 0 && (
         <div className="shelf-controls">
-          <input
-            className="album-search"
-            aria-label="搜索相簿"
-            placeholder="搜索相簿..."
-            value={filter}
-            onChange={(e) => search(e.target.value)}
-          />
+          <div className="album-search-box">
+            <input
+              ref={searchInput}
+              className="album-search"
+              aria-label="搜索相簿"
+              placeholder="搜索相簿…"
+              value={filter}
+              onChange={event => search(event.target.value)}
+            />
+            {filter && <button type="button" aria-label="清空相簿搜索" onClick={() => {
+              search('');
+              searchInput.current?.focus();
+            }}><X size={16} /></button>}
+          </div>
           <select
             aria-label="相簿排序"
             value={order}
             onChange={(event) => changeOrder(event.target.value)}
           >
             <option value="recent">最近更新</option>
-            <option value="name">名称</option>
-            <option value="count">张数</option>
+            <option value="count">图片最多</option>
+            <option value="name">名称排序</option>
           </select>
         </div>
       )}
@@ -100,12 +111,19 @@ export function Albums({ user }) {
           {error || failure}
         </p>
       )}
-      {albums && list.length === 0 && <p className="muted">没有找到相簿</p>}
-      <AlbumShelf
-        albums={list}
-        recent={recentAlbums}
-        filtered={Boolean(filter.trim())}
-      />
+      {albums?.length === 0 && (
+        <section className="albums-empty" aria-label="还没有相簿">
+          <img src="/album-empty-mascot.webp" width="112" height="112" alt="" />
+          <p className="album-empty-caption"><span aria-hidden="true">( ˘ω˘ )</span>还没有创建相簿哦</p>
+          <button type="button" className="album-paper-button create-first-btn" aria-controls="album-create" onClick={() => {
+            setCreatePulse(value => value + 1);
+            setCreating(true);
+            if (creating) createInput.current?.focus({ preventScroll: true });
+          }}><Plus size={17} />创建第一本相簿</button>
+        </section>
+      )}
+      {albums?.length > 0 && list.length === 0 && <p className="album-search-empty" role="status">没有找到相簿</p>}
+      <AlbumShelf albums={list} lastOpened={lastOpened} />
     </main>
   );
 }

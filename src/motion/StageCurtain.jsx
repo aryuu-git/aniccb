@@ -20,8 +20,7 @@ export function StageCurtain({ routeKey }) {
         <div className="curtain-stripe" />
       </div>
       <div className="curtain-ribbon">
-        <span className="curtain-tag">ANICCB // STAGE</span>
-        <span className="curtain-sub">PARTY ARENA</span>
+        <span className="curtain-tag">AniCCB</span>
       </div>
     </div>
   );
