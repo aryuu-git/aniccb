@@ -97,7 +97,7 @@ function App() {
     deck = path.match(/^\/decks\/([a-z0-9-]+)$/);
   return (
     <>
-      {room && <StageCurtain routeKey={path} />}
+      <StageCurtain routeKey={path} />
       <Header view={path === '/lobby' ? 'lobby' : room ? 'room' : 'albums'} name={user.name}
         onLogout={() => api('/logout', 'POST').then(() => setUser(null))}/>
       {room ? (

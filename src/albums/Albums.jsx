@@ -44,7 +44,7 @@ export function Albums({ user }) {
     fail('');
     try {
       const { id } = await api('/decks', 'POST', { name });
-      setCreated(current => [{ id, name, total: 0, preview: [] }, ...current]);
+      setCreated(current => [{ id, name, total: 0 }, ...current]);
       setConfirmation('已创建相簿 ' + name);
       search('');
       setCreating(false);

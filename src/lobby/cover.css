@@ -376,7 +376,7 @@ header.top.lobby-topbar nav button.active {
   margin-top: calc(var(--walker-size) * -.38);
   height: calc(var(--walker-size) + 8px);
   pointer-events: none;
-  z-index: 4;
+  z-index: 12;
 }
 .lobby-walker {
   position: absolute;

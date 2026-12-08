@@ -42,13 +42,12 @@ export function AlbumPageLink({ album, recent = false, index = 0 }) {
       <span className="page-specular" aria-hidden="true" />
       {recent && <span className="album-recent-tag">最近打开</span>}
       <div className="book-preview">
-        {album.preview?.length ? (
-          <span className="book-photo-stack" data-count={album.preview.length} aria-hidden="true">
-            {album.preview.map(id => <img key={id} src={'/api/cards/'+encodeURIComponent(id)+'?width=320'}
-              alt="" loading="lazy" decoding="async" />)}
+        {album.total > 0 ? (
+          <span className="book-photo-stack" aria-hidden="true">
+            <span />
+            {album.total > 1 && <span />}
+            <span className="book-cover-icon"><Images size={34} strokeWidth={1.35} /></span>
           </span>
-        ) : album.total > 0 ? (
-          <span className="book-cover-icon" aria-hidden="true"><Images size={34} strokeWidth={1.35}/></span>
         ) : (
           <span className="book-empty"><Plus size={18} aria-hidden="true"/>添加首张图片</span>
         )}

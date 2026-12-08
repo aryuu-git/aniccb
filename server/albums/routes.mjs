@@ -3,24 +3,18 @@ import { randomUUID } from 'node:crypto';
 import { uploadPicture } from '../game/board.mjs';
 
 export function albumRoutes(app, { db, media }) {
-  app.get('/api/decks', (req, res) => {
-    const albums = db.prepare(`
-      SELECT decks.*, count(cards.id) AS total,
-        (SELECT json_group_array(id) FROM (
-          SELECT id FROM cards
-          WHERE deck = decks.id AND owner = ? AND hidden = 0
-          ORDER BY rowid DESC LIMIT 3
-        )) AS preview
-      FROM decks
-      LEFT JOIN cards ON cards.deck = decks.id AND cards.hidden = 0
-      GROUP BY decks.id
-      ORDER BY coalesce((
-        SELECT max(c.rowid) FROM cards c
-        WHERE c.deck = decks.id AND c.hidden = 0 AND c.source LIKE 'media/%'
-      ), 0) DESC, decks.rowid
-    `).all(req.user);
-    res.json(albums.map(album => ({ ...album, preview: JSON.parse(album.preview) })));
-  });
+  app.get('/api/decks', (_req, res) =>
+    res.json(
+      db
+        .prepare(
+          `
+    SELECT decks.*,count(cards.id) AS total FROM decks
+    LEFT JOIN cards ON cards.deck=decks.id AND cards.hidden=0 GROUP BY decks.id ORDER BY coalesce((SELECT max(c.rowid) FROM cards c WHERE c.deck=decks.id AND c.hidden=0 AND c.source LIKE 'media/%'),0) DESC,decks.rowid
+  `,
+        )
+        .all(),
+    ),
+  );
   app.post('/api/decks', (req, res) => {
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     if (!name || [...name].length > 28)

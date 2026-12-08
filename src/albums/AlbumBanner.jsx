@@ -2,11 +2,9 @@ import React from 'react';
 import { Plus, X } from 'lucide-react';
 import { Character } from '../characters/characters.jsx';
 
-const fallback = ['wave', 'ready', 'curious', 'rush', 'laugh', 'oops'];
+const frames = ['wave', 'ready', 'curious', 'rush', 'laugh', 'oops'];
 
 export function AlbumBanner({ albums, images, creating, onToggle }) {
-  const photos = albums?.flatMap(album => album.preview ?? []).slice(0, 12) ?? [];
-  const frames = photos.length ? photos : fallback;
   return (
     <header className="album-heading album-marquee">
       <div className="album-banner-copy">
@@ -21,9 +19,7 @@ export function AlbumBanner({ albums, images, creating, onToggle }) {
                 const frame = frames[index % frames.length];
                 return (
                   <span key={index} className="album-banner-frame">
-                    {photos.length
-                      ? <img src={'/api/cards/' + encodeURIComponent(frame) + '?width=320'} alt="" decoding="async" />
-                      : <Character id={frame} sizes="96px" />}
+                    <Character id={frame} sizes="96px" />
                   </span>
                 );
               })}
