@@ -12,9 +12,6 @@ function readToken(req, name) {
   return /^[a-f0-9]{64}$/.test(value ?? '') ? value : null;
 }
 export function accounts(db, app, io) {
-  db.exec(
-    'CREATE TABLE IF NOT EXISTS device_claims (name TEXT PRIMARY KEY, device TEXT NOT NULL)',
-  );
   const session = (req) => readToken(req, 'aniccb');
   const identify = (req) => {
     const token = session(req);
@@ -44,38 +41,7 @@ export function accounts(db, app, io) {
         : '';
     if (!/^[\p{L}\p{N}_-]{2,20}$/u.test(name))
       return res.status(400).json({ error: '昵称需要 2–20 字' });
-    const device = readToken(req, 'aniccb_device') ?? randomToken();
-    const fingerprint = hash(device);
-    const owner = db
-      .prepare('SELECT device FROM device_claims WHERE name=?')
-      .get(name);
-    const signedIn = identify(req);
-    if (owner?.device !== fingerprint && signedIn !== name) {
-      if (owner || db.prepare('SELECT 1 FROM users WHERE name=?').get(name))
-        return res.status(409).json({ error: '这个昵称已绑定到另一个浏览器' });
-      const localOwner =
-        process.env.NODE_ENV !== 'production' &&
-        req.hostname === '127.0.0.1' &&
-        req.socket.remoteAddress === '127.0.0.1' &&
-        (!req.headers.origin ||
-          req.headers.origin === `http://${req.headers.host}`);
-      if (name === 'aryuu' && !localOwner)
-        return res.status(403).json({ error: '这个昵称由房主保留' });
-    }
-    if (!owner || signedIn === name) {
-      db.exec('BEGIN');
-      try {
-        db.prepare("INSERT OR IGNORE INTO users VALUES (?, '', '')").run(name);
-        db.prepare('INSERT OR IGNORE INTO device_claims VALUES (?,?)').run(
-          name,
-          fingerprint,
-        );
-        db.exec('COMMIT');
-      } catch (error) {
-        db.exec('ROLLBACK');
-        throw error;
-      }
-    }
+    db.prepare("INSERT OR IGNORE INTO users VALUES (?, '', '')").run(name);
     const token = randomToken();
     db.prepare('DELETE FROM sessions WHERE expires<=?').run(Date.now());
     db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(
@@ -83,7 +49,6 @@ export function accounts(db, app, io) {
       name,
       Date.now() + year,
     );
-    res.cookie('aniccb_device', device, { ...options, maxAge: year });
     res.cookie('aniccb', token, { ...options, maxAge: year }).json({ name });
   });
 
