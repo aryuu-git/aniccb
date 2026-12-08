@@ -25,13 +25,13 @@ function RoundReviewPage({ code, page }) {
         <Character id={entry.winner ? 'cheer' : 'pages'} sizes="84px" />
         <div>
           <strong>
-            {entry.winner ? entry.winner + ' 答对了' : '无人答对'}
+            {entry.skipped ? '本张已跳过' : entry.winner ? entry.winner + ' 答对了' : '无人答对'}
           </strong>
-          <small>题图 · {entry.author}</small>
+          <small>题图 · {entry.author}{entry.judge && entry.judge !== entry.author ? ` · ${entry.judge} 代判` : ''}</small>
         </div>
         <span>{entry.tiles} / 25 格</span>
       </header>
-      <RoundPlayback entry={entry} code={code} />
+      {!entry.skipped && <RoundPlayback entry={entry} code={code} />}
       <div className="review-columns">
         <section>
           <h3>本轮动态</h3>

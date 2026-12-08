@@ -13,7 +13,7 @@ function archiveEntry(room, name, online) {
     recorded: rounds.length,
     wins: rounds.filter(round => round.winner === name).length,
     host: room.host,
-    score: room.host === name ? null : player.score,
+    score: !room.ownerJudges && room.host === name ? null : player.score,
     online: room.players.filter(candidate => online(room, candidate.name)).length,
   };
 }

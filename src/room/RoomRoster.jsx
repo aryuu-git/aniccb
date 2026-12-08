@@ -10,8 +10,8 @@ function listPlayers(room, waiting) {
         (a, b) => Number(b.name === room.host) - Number(a.name === room.host),
       );
   return room.players.slice().sort((a, b) => {
-    if (a.name === room.host) return 1;
-    if (b.name === room.host) return -1;
+    if (!room.ownerJudges && a.name === room.host) return 1;
+    if (!room.ownerJudges && b.name === room.host) return -1;
     return b.score - a.score;
   });
 }
@@ -41,13 +41,15 @@ export function RoomRoster({ room, user }) {
             </i>
             <span>
               {player.name}
-              {host ? (
-                <small>房主</small>
-              ) : player.name === user ? (
-                <small>你</small>
-              ) : null}
+              {(host || player.name === user || (!waiting && player.name === room.author)) && (
+                <small>{[
+                  host && '房主',
+                  !waiting && player.name === room.author && '牌主',
+                  player.name === user && '你',
+                ].filter(Boolean).join(' · ')}</small>
+              )}
             </span>
-            {!waiting && !host && <ScoreTicker score={player.score} />}
+            {!waiting && (room.ownerJudges || !host) && <ScoreTicker score={player.score} />}
           </div>
         );
       })}

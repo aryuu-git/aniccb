@@ -39,10 +39,30 @@ export function rooms({ app, db, io, identify, media }) {
       (id) => io.sockets.sockets.get(id)?.data.name === name,
     );
   const current = (room) => room.order[room.turnIndex];
+  const author = (room) => room.cards[room.round]?.owner ?? null;
+  const canJoinNew = (room, name) =>
+    room.phase === 'waiting' ||
+    (['playing', 'open', 'buzzed', 'settled'].includes(room.phase) &&
+      room.cards.slice(room.round).some(card => card.owner === name));
+  const judgeForCard = (room, card) =>
+    online(room, card.owner) ? card.owner : online(room, room.host) ? room.host : null;
+  const judge = (room) => room.judge ?? author(room);
+  const canGuess = (name, owner, referee) => name !== owner && name !== referee;
+  const readyForCard = (room, card) => {
+    if (!card) return false;
+    const referee = judgeForCard(room, card);
+    return Boolean(referee && room.players.some(player =>
+      canGuess(player.name, card.owner, referee) && online(room, player.name),
+    ));
+  };
   const snapshot = (room) => {
     const { cards, completedRounds, eventSequence, ...rest } = room;
     return {
       ...rest,
+      author: author(room),
+      judge: judge(room),
+      startReady: room.phase === 'waiting' ? readyForCard(room, cards[0]) : undefined,
+      nextReady: room.phase === 'settled' ? readyForCard(room, cards[room.round + 1]) : undefined,
       rounds: cards.length,
       completedCount: completedRounds?.length ?? 0,
       players: room.players.map((p) => ({
@@ -97,15 +117,24 @@ export function rooms({ app, db, io, identify, media }) {
       }
     }
   }
+  function syncPresence(room) {
+    if (room.phase === 'buzzed' && !online(room, room.buzz)) {
+      room.buzz = null;
+      room.phase = room.beforeBuzz;
+    }
+    if (room.phase === 'playing' && !online(room, current(room))) advance(room);
+  }
   async function begin(room) {
     const card = room.cards[room.round + 1];
+    requireThat(readyForCard(room, card), '等待裁判和至少一位猜图玩家在线');
     const image = await art(card.source);
-    let order = shuffled(
-      room.players.filter((p) => p.name !== room.host).map((p) => p.name),
+    requireThat(readyForCard(room, card), '等待裁判和至少一位猜图玩家在线');
+    const referee = judgeForCard(room, card);
+    const order = shuffled(
+      room.players.filter(player => canGuess(player.name, card.owner, referee)).map(player => player.name),
     );
     const was = room.order.filter((name) => online(room, name));
     const now = order.filter((name) => online(room, name));
-    requireThat(now.length, '需要一位在线玩家');
     if (now.length > 1 && now.join() === was.join()) {
       const a = order.indexOf(now[0]),
         b = order.indexOf(now[1]);
@@ -122,15 +151,34 @@ export function rooms({ app, db, io, identify, media }) {
       buzz: null,
       winner: null,
       locked: [],
-      author: null,
+      author: card.owner,
+      judge: referee,
+      skipped: false,
     });
   }
-  function settle(room, winner = null) {
+  function settle(room, winner = null, skipped = false) {
+    room.skipped = skipped;
     room.winner = winner;
     room.author = room.cards[room.round].owner;
     room.buzz = null;
     room.phase = room.round + 1 === room.cards.length ? 'finished' : 'settled';
     archiveRound(room);
+  }
+  // Resume older games without awarding points again or changing archived rounds.
+  for (const room of all.values()) {
+    if (room.ownerJudges || ['waiting', 'finished'].includes(room.phase)) continue;
+    const host = room.players.find(player => player.name === room.host);
+    if (host) host.score = room.cards.length * 10;
+    const nextName = current(room);
+    room.order = room.players.filter(player => player.name !== author(room)).map(player => player.name);
+    room.turnIndex = Math.max(0, room.order.indexOf(nextName));
+    room.locked = room.locked.filter(name => name !== author(room));
+    if (room.buzz === author(room)) {
+      room.buzz = null;
+      room.phase = room.beforeBuzz;
+    }
+    room.ownerJudges = true;
+    save.run(room.code, JSON.stringify(room));
   }
   roomHistoryRoutes(app, (code) => all.get(code), art);
   roomArchiveRoutes(app, all, online);
@@ -153,7 +201,7 @@ export function rooms({ app, db, io, identify, media }) {
     const room = all.get(req.params.code);
     if (!room) return res.status(404).json({ error: '找不到这个房间' });
     if (!room.players.some((player) => player.name === req.user)) {
-      if (room.phase !== 'waiting')
+      if (!canJoinNew(room, req.user))
         return res.status(409).json({ error: '这场对局已经开始' });
       if (room.players.length >= 17)
         return res.status(409).json({ error: '房间已满' });
@@ -183,6 +231,7 @@ export function rooms({ app, db, io, identify, media }) {
       cards,
       round: -1,
       phase: 'waiting',
+      ownerJudges: true,
       players: [{ name: req.user, score: 0 }],
       order: [],
       tiles: [],
@@ -204,13 +253,16 @@ export function rooms({ app, db, io, identify, media }) {
       String(room.round) !== round
     )
       return res.sendStatus(404);
-    const full =
-      part === 'full' && ['finished', 'settled'].includes(room.phase);
+    if (room.skipped) return res.sendStatus(404);
+    const judgePreview = part === 'judge' &&
+      judge(room) === req.user && ['playing', 'open', 'buzzed'].includes(room.phase);
+    const full = part === 'full' && ['finished', 'settled'].includes(room.phase);
     const index = Number(part);
-    if (!full && (!/^\d{1,2}$/.test(part) || !room.tiles.includes(index)))
+    if (!full && !judgePreview && (!/^\d{1,2}$/.test(part) || !room.tiles.includes(index)))
       return res.sendStatus(404);
+    if (judgePreview) res.set('Cache-Control', 'private, no-store');
     const image = await art(room.cards[room.round].source);
-    res.type('webp').send(full ? image.data : await tile(image, index));
+    res.type('webp').send(full || judgePreview ? image.data : await tile(image, index));
   });
 
   io.use((socket, next) =>
@@ -239,21 +291,28 @@ export function rooms({ app, db, io, identify, media }) {
         room = all.get(String(code));
       requireThat(room, '房间不存在');
       if (!room.players.some((p) => p.name === name)) {
-        requireThat(room.phase === 'waiting', '对局已经开始');
+        requireThat(canJoinNew(room, name), '对局已经开始');
         requireThat(room.players.length < 17, '房间已满');
         room.players.push({
           name,
-          score: name === room.host ? 0 : room.cards.length * 10,
+          score: room.phase === 'waiting' ? 0 : room.cards.length * 10,
         });
       }
+      if (room.phase !== 'waiting' && canGuess(name, author(room), judge(room)) &&
+          !room.order.includes(name) && ['playing', 'open', 'buzzed'].includes(room.phase))
+        room.order.push(name);
       const prior = all.get(socket.data.code);
       if (prior && prior !== room) await socket.leave(prior.code);
       socket.data.code = room.code;
       socket.data.name = name;
       await socket.join(room.code);
-      if (prior && prior !== room) notify(prior);
-      if (room.phase === 'playing' && !online(room, current(room)))
-        advance(room);
+      if (prior && prior !== room) {
+        if (['playing', 'buzzed'].includes(prior.phase)) {
+          syncPresence(prior);
+          persist(prior);
+        } else notify(prior);
+      }
+      syncPresence(room);
       persist(room);
       return snapshot(room);
     });
@@ -264,6 +323,9 @@ export function rooms({ app, db, io, identify, media }) {
       busy.add(room.code);
       try {
         const host = name === room.host;
+        const referee = judge(room);
+        const isJudge = name === referee;
+        const guessing = canGuess(name, author(room), referee);
         switch (type) {
           case 'start':
           case 'next':
@@ -272,8 +334,14 @@ export function rooms({ app, db, io, identify, media }) {
               '现在无法切换',
             );
             await begin(room);
+            if (type === 'start') {
+              for (const player of room.players) player.score = room.cards.length * 10;
+              room.ownerJudges = true;
+            }
             break;
           case 'flip':
+            requireThat(guessing, '牌主与裁判不能猜这张牌');
+            requireThat(online(room, referee), '等待裁判上线');
             requireThat(
               room.phase === 'playing' && current(room) === name,
               '还没到你的回合',
@@ -298,7 +366,7 @@ export function rooms({ app, db, io, identify, media }) {
             break;
           case 'buzz':
             requireThat(
-              !host &&
+              guessing && online(room, referee) &&
                 ['playing', 'open'].includes(room.phase) &&
                 !room.locked.includes(name),
               '现在无法抢答',
@@ -311,7 +379,7 @@ export function rooms({ app, db, io, identify, media }) {
           case 'correct':
           case 'wrong':
             requireThat(
-              host && room.phase === 'buzzed' && value === room.buzz,
+              isJudge && room.phase === 'buzzed' && value === room.buzz,
               '当前没有抢答',
             );
             if (type === 'correct') {
@@ -331,10 +399,21 @@ export function rooms({ app, db, io, identify, media }) {
             }
             break;
           case 'reveal':
-            requireThat(host && room.phase === 'open', '请先翻完棋盘');
+            requireThat(isJudge && room.phase === 'open', '裁判可在翻完棋盘后揭晓');
             logRoomEvent(room, { type: 'reveal' });
             settle(room);
             break;
+          case 'skip': {
+            requireThat(host && ['playing', 'buzzed', 'open'].includes(room.phase) &&
+              !online(room, referee), '只有裁判离线时，房主可以跳过');
+            const players = new Map(room.players.map(player => [player.name, player]));
+            for (const event of room.roundActivity ?? []) {
+              if (event.type === 'flip') players.get(event.name).score += event.points;
+            }
+            logRoomEvent(room, { type: 'skip' });
+            settle(room, null, true);
+            break;
+          }
           default:
             throw Error('无效操作');
         }
@@ -379,8 +458,8 @@ export function rooms({ app, db, io, identify, media }) {
     socket.on('disconnect', () => {
       const room = all.get(socket.data.code);
       if (!room) return;
-      if (room.phase === 'playing' && !online(room, current(room))) {
-        advance(room);
+      if (['playing', 'buzzed'].includes(room.phase)) {
+        syncPresence(room);
         persist(room);
       } else notify(room);
     });

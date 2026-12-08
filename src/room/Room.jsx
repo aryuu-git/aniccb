@@ -20,9 +20,8 @@ function copyLink() {
 }
 
 function Waiting({ room, host, connected, start }) {
-  const ready = room.players.some(
-    (player) => player.name !== room.host && player.online,
-  );
+  const ready = room.startReady;
+  const onlinePlayers = room.players.filter(player => player.online).length;
   return (
     <div className="waiting">
       <div
@@ -31,7 +30,8 @@ function Waiting({ room, host, connected, start }) {
       >
         <Character id={ready ? 'ready' : 'wave'} sizes="95px" />
       </div>
-      <h2>{ready ? '玩家已就绪' : '等待玩家'}</h2>
+      <h2>{ready ? '玩家已就绪' : onlinePlayers < 2 ? '等待玩家' : '等待裁判和猜图玩家'}</h2>
+      {ready && <p className="room-start-note">共 {room.rounds} 张牌 · 牌主缺席时房主代判</p>}
       {host && (
         <button
           className="primary"
@@ -54,13 +54,32 @@ function RoomStatus({ children, detail }) {
   );
 }
 
-function TurnActions({ room, name, host, connected, move, review }) {
+function JudgePreview({ code, round }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="judge-preview">
+      <button type="button" className="secondary" aria-expanded={visible}
+        onClick={() => setVisible(value => !value)}>
+        {visible ? '收起裁判原图' : '查看裁判原图'}
+      </button>
+      {visible && <img src={'/api/rooms/' + code + '/' + round + '/judge'} alt="仅裁判可见的题图"/>}
+    </div>
+  );
+}
+
+function TurnActions({ room, name, host, judge, canGuess, judgeOnline, connected, move, review }) {
   const turn = room.order[room.turnIndex];
+  const skip = host && !judgeOnline && (
+    <button type="button" className="secondary" onClick={() => move('skip')} disabled={!connected}>
+      跳过并退回翻格分
+    </button>
+  );
   if (room.phase === 'buzzed') {
     return (
       <div className="controls buzz-controls">
-        <RoomStatus>{room.buzz} 正在回答</RoomStatus>
-        {host && (
+        <RoomStatus detail={judgeOnline ? undefined : '等待裁判上线'}>{room.buzz} 正在回答</RoomStatus>
+        {skip}
+        {judge && (
           <>
             <button
               className="secondary"
@@ -86,8 +105,8 @@ function TurnActions({ room, name, host, connected, move, review }) {
   if (['settled', 'finished'].includes(room.phase)) {
     return (
       <div className="controls reveal-controls">
-        <RoomStatus detail={'题图 · ' + room.author}>
-          {room.winner ? room.winner + ' +10' : '无人答对'}
+        <RoomStatus detail={room.phase === 'settled' && !room.nextReady ? '等待下一张牌的裁判和猜图玩家上线' : undefined}>
+          {room.skipped ? '已跳过，翻格分已退回' : room.winner ? room.winner + ' +10' : '无人答对'}
         </RoomStatus>
         {room.completedCount > 0 && (
           <button className="quiet" onClick={review}>
@@ -98,7 +117,7 @@ function TurnActions({ room, name, host, connected, move, review }) {
           <button
             className="primary"
             onClick={() => move('next')}
-            disabled={!connected}
+            disabled={!connected || !room.nextReady}
           >
             下一张
             <ArrowRight size={17} />
@@ -110,12 +129,13 @@ function TurnActions({ room, name, host, connected, move, review }) {
   const mine = turn === name && room.phase === 'playing';
   const allOpened = room.phase === 'open';
   const locked = room.locked.includes(name);
+  const turnOnline = room.players.some(player => player.name === turn && player.online);
   return (
     <div className="controls">
       <RoomStatus>
-        {allOpened ? '已翻完' : mine ? '轮到你' : turn + ' 的回合'}
+        {!judgeOnline ? '等待裁判上线' : allOpened ? '已翻完' : !turnOnline ? '等待猜图玩家上线' : mine ? '轮到你' : turn + ' 的回合'}
       </RoomStatus>
-      {host && allOpened && (
+      {judge && allOpened && (
         <button
           className="primary"
           onClick={() => move('reveal')}
@@ -124,10 +144,11 @@ function TurnActions({ room, name, host, connected, move, review }) {
           揭晓
         </button>
       )}
-      {!host && (
+      {skip}
+      {canGuess && (
         <button
           className="primary buzz"
-          disabled={locked || !connected}
+          disabled={locked || !connected || !judgeOnline}
           onClick={() => move('buzz')}
         >
           {locked ? '已抢答' : '抢答'}
@@ -188,10 +209,13 @@ export function Room({ code, user }) {
     );
   const name = user.name;
   const host = room.host === name;
+  const judge = room.judge === name;
+  const canGuess = name !== room.author && !judge;
+  const judgeOnline = room.players.some(player => player.name === room.judge && player.online);
   const waiting = room.phase === 'waiting';
   const settled = ['settled', 'finished'].includes(room.phase);
   const canFlip =
-    connected &&
+    connected && judgeOnline && canGuess &&
     room.phase === 'playing' &&
     room.order[room.turnIndex] === name;
   const actions = (
@@ -199,6 +223,9 @@ export function Room({ code, user }) {
       room={room}
       name={name}
       host={host}
+      judge={judge}
+      canGuess={canGuess}
+      judgeOnline={judgeOnline}
       connected={connected}
       move={move}
       review={() => setReview(true)}
@@ -245,15 +272,26 @@ export function Room({ code, user }) {
             />
           ) : (
             <>
-              {!settled && room.phase !== 'buzzed' && <TurnRail room={room} viewer={name} />}
+              <div className="round-author">
+                <strong>本张牌主</strong>
+                <span>{room.author}</span>
+                <span className="round-judge-note">
+                  {room.judge === room.author
+                    ? judge ? '你负责裁判' : '牌主负责裁判'
+                    : room.judge + ' 代判'}
+                </span>
+              </div>
+              {!settled && room.phase !== 'buzzed' && judgeOnline && <TurnRail room={room} viewer={name} />}
+              {judge && room.judge !== room.author && !settled &&
+                <JudgePreview key={room.round} code={code} round={room.round} />}
               {room.phase === 'buzzed' && actions}
-              <RoomBoard
+              {!room.skipped && <RoomBoard
                 room={room}
                 code={code}
                 canFlip={canFlip}
                 settled={settled}
                 onFlip={(index) => move('flip', index)}
-              />
+              />}
               {room.phase !== 'buzzed' && actions}
             </>
           )}

@@ -7,6 +7,7 @@ const appearances = {
   wrong: { label: '继续翻牌', tone: 'purple' },
   correct: { label: '答对', tone: 'rose' },
   reveal: { label: '揭晓', tone: 'blue' },
+  skip: { label: '已跳过，退回翻格分', tone: 'blue' },
 };
 
 function ActivityLine({ event }) {

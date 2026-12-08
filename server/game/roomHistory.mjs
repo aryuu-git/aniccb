@@ -19,12 +19,13 @@ export function archiveRound(room) {
   const summary = {
     round: room.round,
     author: room.author,
+    judge: room.judge ?? room.author,
+    skipped: Boolean(room.skipped),
     ratio: room.ratio,
     winner: room.winner,
     tiles: room.tiles.length,
     events,
     standings: room.players
-      .filter((player) => player.name !== room.host)
       .map(({ name, score }) => ({ name, score }))
       .sort((a, b) => b.score - a.score),
   };
@@ -62,7 +63,7 @@ export function roomHistoryRoutes(app, lookup, readImage) {
       return res.sendStatus(404);
     if (!/^\d+$/.test(req.params.round)) return res.sendStatus(404);
     const index = Number(req.params.round);
-    if (!(room.completedRounds ?? []).some((entry) => entry.round === index))
+    if (!(room.completedRounds ?? []).some((entry) => entry.round === index && !entry.skipped))
       return res.sendStatus(404);
     const card = room.cards[index];
     if (!card) return res.sendStatus(404);
